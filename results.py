@@ -12,7 +12,7 @@ from genetic import GLS, Individual
 
 # Constants
 N_ITERATIONS = 5
-RESULTS_FILE = "algorithm_results.csv"
+RESULTS_FILE = "data/algorithm_results.csv"
 
 def run_algorithm_comparison(vertices_data, n_iterations: int = 5) -> pd.DataFrame:
     """

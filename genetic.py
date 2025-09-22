@@ -2,7 +2,7 @@ import bisect
 import random
 from tqdm import tqdm
 
-from fm import fiduccia_mattheyses, Individual, load_vertices_data
+from fm import fiduccia_mattheyses, Individual
 
 
 class GLS:
@@ -42,8 +42,6 @@ class GLS:
 
             pbar.update(self.fm_passes)
             while self.fm_passes <= self.max_fm_passes:
-                # pbar.update(self.fm_passes)
-
 
                 # 2. generate child from population and optimize
                 child = self._generate_child()

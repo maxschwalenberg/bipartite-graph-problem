@@ -311,8 +311,3 @@ def load_vertices_data(path_to_vertices_file: 'str | os.PathLike[str]') -> list[
     return vertices_data
 
 
-# vertices_data = load_vertices_data("Graph500.txt")
-# initial_solution = Individual(string_length=len(vertices_data))
-# result = fiduccia_mattheyses(initial_solution.string, vertices_data)
-# print(result)
-
