@@ -5,9 +5,19 @@ from tqdm import tqdm
 from fm import fiduccia_mattheyses, Individual
 
 
+def aligned(solution: str, reference: str) -> str:
+    """Swap the names of the two halves if that brings the solution closer to the reference.
+
+    "0011" and "1100" are the same split. Without this, crossover treats them as opposites and
+    destroys what both parents have in common.
+    """
+    same = sum(a == b for a, b in zip(solution, reference))
+    return solution if 2 * same >= len(solution) else solution.translate(str.maketrans("01", "10"))
+
+
 class GLS:
     def __init__(self, vertex_data, max_fm_passes: int, population_size: int, num_parents: int, *,
-                 best_solution=None) -> None:
+                 align: bool = False, best_solution=None) -> None:
         self.best_solution: tuple[int, str] = best_solution  # type: ignore
         self.fm_passes = 0
         self.max_fm_passes = max_fm_passes
@@ -16,12 +26,15 @@ class GLS:
         self.population_size = population_size
         self.population = []
         self.num_parents = num_parents
+        self.align = align
 
     def _make_random_solution(self):
         return fiduccia_mattheyses(Individual(self.string_length).string, self.vertex_data)
 
     def _generate_child(self):
         parents = [solution[1] for solution in random.choices(self.population, k=self.num_parents)]
+        if self.align:
+            parents = [aligned(parent, parents[0]) for parent in parents]
         indexes = [random.randrange(0, self.num_parents) for _ in range(self.string_length)]
         child = ''.join(k[i] for i, *k in zip(indexes, *parents))
         return child
@@ -58,10 +71,3 @@ class GLS:
                     self.population.pop()
                     bisect.insort(self.population, (optimized_child_connections, optimized_child), key=lambda d: d[0])
                     self.best_solution = self.population[0]
-
-
-
-# vertices_data = load_vertices_data("Graph500.txt")
-# gls = GLS(vertices_data, 1000, 50, 10)
-# gls.run()
-# print(gls.best_solution)

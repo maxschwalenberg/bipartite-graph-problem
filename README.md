@@ -1,57 +1,41 @@
-# Graph Partitioning: Heuristic and Evolutionary Approaches
+# Graph bipartitioning with local and evolutionary search
 
-This repository contains a comprehensive project on the **Bipartite Graph Partitioning Problem**. It implements and compares two distinct algorithmic approaches: a classic heuristic algorithm and a meta-heuristic evolutionary algorithm, designed to find high-quality solutions for large-scale graphs.
+Split a graph into two halves of equal size so that as few edges as possible run between them. The problem is NP-hard, and local search alone often gets stuck in poor solutions. This project tests how much an evolutionary algorithm on top of it helps, and on which graphs.
 
-## The Problem
+![Left: a 500-node graph split into two halves. Right: edges cut over time, where the genetic search ends at 5 and restarted local search at 15](results/example.jpg)
 
-The Bipartite Graph Partitioning Problem involves dividing the vertices of a graph into two equal-sized partitions such that the number of edges connecting vertices in different partitions (the "cut size") is minimized. This problem is a fundamental challenge in computer science with applications in fields like **VLSI circuit design**, **load balancing in parallel computing**, and **network optimization**.
+## Result
 
-## Project Components
+Mean number of edges cut over 10 runs, lower is better. All methods get the same budget of 2,000 local-search passes per run, about 6 seconds for 500 nodes.
 
-This project is structured into three main components:
+| Graph | Local search, restarts | Genetic, 10 parents | Genetic, 2 aligned parents | METIS, best of 2,000 |
+|---|---|---|---|---|
+| Geometric, 500 nodes | 15.4 | 9.8 | **5.0** | 2 |
+| Geometric, 1,000 nodes | 52.5 | 45.2 | **37.0** | 37 |
+| Random, 500 nodes | 233.6 | 230.4 | **227.6** | 226 |
+| Communities, 500 nodes | **125.0** | 127.8 | 125.4 | 125 |
+| Grid, 20 x 26 | 20.0 | 20.0 | 20.0 | 20 |
+| Small world, 500 nodes | 38.0 | 38.0 | 38.0 | 38 |
 
-1.  **`fm.py`**: An implementation of the **Fiduccia-Mattheyses (FM) algorithm**, a traditional local search heuristic. The FM algorithm iteratively refines a solution by moving vertices between partitions to reduce the cut size. This implementation includes an efficient data structure for tracking and updating vertex gains.
+![Edges cut in every run, by graph and method](results/comparison.png)
 
-2.  **`genetic.py`**: An implementation of a **Genetic Local Search (GLS)** algorithm, a meta-heuristic approach that combines the principles of evolutionary computation with local search. It maintains a population of solutions, uses genetic operators (like crossover) to generate new solutions, and applies the FM algorithm to "fix" or optimize these new solutions. This approach is designed to overcome the local optima traps that the traditional FM algorithm can fall into.
+- **Evolution pays off on the hard graphs.** On three graphs, restarted local search gets stuck and the best genetic variant is clearly better. On the other three, restarts already find the best known cut, so there is nothing left to gain.
+- **Aligning the parents matters.** `0011` and `1100` describe the same split with the names of the halves swapped. The first version treated them as opposites, so crossover destroyed what both parents had in common. On the 500-node geometric graph with two parents, aligning them first lowers the mean cut from 8.8 to 5.0.
+- **METIS remains the better tool.** It is a standard multilevel partitioner and finds the best cut of 2 on that graph within milliseconds. This project is about understanding the search, not about replacing it.
 
-3.  **`results.py`**: A data analysis and visualization script that compares the performance of the implemented algorithms. It runs multiple trials, collects metrics like **cut size** and **runtime**, and generates informative plots to demonstrate the trade-off between solution quality and computational cost for different algorithmic configurations.
+## How it works
 
-## How to Run
+- **`fm.py`**: local search after Fiduccia and Mattheyses. A pass moves every node to the other half once, always taking the move that saves the most edges while keeping the halves equal, and then returns to the best state it saw. Passes repeat until one brings no improvement.
+- **`genetic.py`**: genetic local search. It starts with 50 locally optimal solutions. A child takes every node's side from a randomly chosen parent and is then improved by local search. It replaces the worst solution if it is at least as good.
+- **`graphs.py`**: the test graphs. `Graph500.txt` comes from the original course project, the others are generated with fixed seeds.
+- **`results.py`**: runs the comparison, checks every solution independently and draws the plot.
 
-To run this project and reproduce the results, follow these steps:
+## Run it
 
-1.  **Prerequisites**: Ensure you have **Python 3.x** installed. It is highly recommended to use a **virtual environment** to manage dependencies.
+```sh
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python results.py --workers 4
+```
 
-    a. **Create a virtual environment**:
-    ```sh
-    python -m venv venv
-    ```
-
-    b. **Activate the virtual environment**:
-    * On macOS and Linux:
-        ```sh
-        source venv/bin/activate
-        ```
-    * On Windows:
-        ```sh
-        .\venv\Scripts\activate
-        ```
-
-    c. **Install the required libraries**:
-    ```sh
-    pip install -r requirements.txt
-    ```
-
-2.  **Graph Data**: Place your graph data file (e.g., `Graph500.txt`) in the root directory of the project. The `load_vertices_data` function in `fm.py` is configured to parse this specific file format.
-
-3.  **Execution**: Run the main analysis script from your terminal:
-    ```sh
-    python results.py
-    ```
-    This script will automatically generate new results and save them to `data/algorithm_results.csv`, and produce a plot named `algorithm_comparison_plots.png`. If the CSV file already exists, it will load the pre-computed results to save time.
-    
-
-## Results & Analysis
-
-The `results.py` script generates plots and summary statistics to showcase the performance of each method. The primary goal is to demonstrate that while the FM algorithm is fast, the GLS approach often finds significantly better solutions (lower cut size) at the cost of increased computation time, highlighting the classic trade-off between **solution quality** and **runtime efficiency**.
-
+This takes a few minutes. The seeds are fixed, so the cut sizes are reproducible.

@@ -201,7 +201,10 @@ def fiduccia_mattheyses(solution: str, vertex_data: list[Vertex], assert_equalit
         # print(f"fm structure: {time.time() - start}")
 
         # keep track of best solution
-        best_solution = (current_solution_fitness, solution_individual.string)
+        # A child of the genetic search can start with two halves of different size. That is not a
+        # valid solution, so any balanced one found from here on beats it.
+        balanced = len(partitions[0]) == len(partitions[1])
+        best_solution = (current_solution_fitness if balanced else float("inf"), solution_individual.string)
 
         # start optimizing
         solution_improved = False
